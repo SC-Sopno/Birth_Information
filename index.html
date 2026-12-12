@@ -2,9 +2,9 @@
 <html lang="bn">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" href="favicon.png">
-    <title>Birth Information Verification</title>
+    <title>Birth Information By SC</title>
 
     <meta name="description"
           content="Birth Registration Information Verification Portal">
@@ -34,16 +34,7 @@
             --danger: #dc2626;
         }
 
-        html {
-            width: 100%;
-            overflow-x: hidden;
-            -webkit-text-size-adjust: 100%;
-        }
-
         body {
-            width: 100%;
-            max-width: 100%;
-            overflow-x: hidden;
             font-family: "Inter", "Noto Sans Bengali", sans-serif;
             background: var(--bg);
             color: var(--text);
@@ -446,25 +437,12 @@
 
         footer {
             text-align: center;
+
             padding: 25px 15px 40px;
+
             color: var(--muted);
+
             font-size: 12px;
-        }
-
-        .made-by {
-            margin-top: 7px;
-            color: var(--muted);
-        }
-
-        .made-by a {
-            color: var(--primary);
-            font-weight: 700;
-            text-decoration: none;
-        }
-
-        .made-by a:hover,
-        .made-by a:focus-visible {
-            text-decoration: underline;
         }
 
         /* MOBILE */
@@ -532,45 +510,6 @@
             .label {
                 min-width: auto;
             }
-
-            .input {
-                min-width: 0;
-                font-size: 16px;
-            }
-
-            .info-card,
-            .result-header {
-                min-width: 0;
-                overflow-wrap: anywhere;
-            }
-
-            .value {
-                max-width: 100%;
-                overflow-wrap: anywhere;
-            }
-
-            footer {
-                padding: 22px 14px calc(28px + env(safe-area-inset-bottom));
-                line-height: 1.8;
-            }
-        }
-
-        @media (max-width: 380px) {
-            .header h1 {
-                font-size: 25px;
-            }
-
-            .search-card {
-                padding: 16px;
-            }
-
-            .info-card {
-                padding: 16px;
-            }
-
-            .person-name {
-                font-size: 20px;
-            }
         }
     </style>
 </head>
@@ -637,8 +576,8 @@
                         class="input"
                         type="text"
                         inputmode="numeric"
-                        maxlength="17"
-                        placeholder="১৭ সংখ্যার জন্ম নিবন্ধন নম্বর"
+                        maxlength="18"
+                        placeholder="জন্ম নিবন্ধন নম্বর লিখুন"
                         autocomplete="off"
                         required
                     >
@@ -1105,13 +1044,7 @@
 
 <footer>
 
-    <div>© 2026 Birth Information Verification Portal</div>
-    <div class="made-by">
-        Made by
-        <a href="https://www.qrcodechimp.page/page/sc-sopno"
-           target="_blank"
-           rel="noopener noreferrer">SC_Sopno</a>
-    </div>
+    © 2026 Birth Information Verification Portal
 
 </footer>
 
@@ -1402,10 +1335,10 @@
 
             /* BRN VALIDATION */
 
-            if (!/^\d{17}$/.test(brn)) {
+            if (!/^\d{17,18}$/.test(brn)) {
 
                 showMessage(
-                    "Birth Registration Number অবশ্যই ১৭ সংখ্যার হতে হবে।"
+                    "Birth Registration Number ১৭ অথবা ১৮ সংখ্যার হতে হবে।"
                 );
 
                 return;
@@ -1533,6 +1466,39 @@
 
         }
     );
+
+    /* ==========================================
+       AUTO LOAD RESULT FROM SHARED URL
+       Example: ?brn=123...&dob=2000-01-01
+    ========================================== */
+    (function autoLoadSharedResult() {
+        const params = new URLSearchParams(window.location.search);
+        const sharedBRN = (params.get("brn") || "").trim();
+        const sharedDOB = (params.get("dob") || "").trim();
+
+        // No complete shared link: keep the normal search form visible.
+        if (!sharedBRN && !sharedDOB) return;
+
+        // A partial/invalid link: show an error without exposing a blank form.
+        const searchCard = document.querySelector(".search-card");
+        const title = document.querySelector(".section-title");
+        const subtitle = document.querySelector(".section-subtitle");
+
+        if (title) title.style.display = "none";
+        if (subtitle) subtitle.style.display = "none";
+        if (form) form.style.display = "none";
+
+        if (!/^\d{17,18}$/.test(sharedBRN) || !/^\d{4}-\d{2}-\d{2}$/.test(sharedDOB)) {
+            showMessage("লিংকে জন্ম নিবন্ধন নম্বর অথবা জন্মতারিখ সঠিকভাবে দেওয়া নেই।", "error");
+            return;
+        }
+
+        document.getElementById("brn").value = sharedBRN;
+        document.getElementById("dob").value = sharedDOB;
+
+        // Trigger the same API-backed submit handler as the normal form.
+        form.requestSubmit();
+    })();
 
 </script>
 </body>
