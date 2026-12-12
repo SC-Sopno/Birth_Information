@@ -1,0 +1,393 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Birth Information Verification</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f9;
+    color: #222;
+    padding: 20px;
+}
+
+.container {
+    max-width: 850px;
+    margin: 35px auto;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.header {
+    background: #176b45;
+    color: white;
+    padding: 22px;
+    text-align: center;
+}
+
+.header h2 {
+    font-size: 22px;
+    margin-bottom: 7px;
+}
+
+.header p {
+    font-size: 13px;
+}
+
+.content {
+    padding: 22px;
+}
+
+.status {
+    text-align: center;
+    padding: 35px 10px;
+    color: #555;
+}
+
+.loader {
+    width: 38px;
+    height: 38px;
+    border: 4px solid #ddd;
+    border-top-color: #176b45;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 15px;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.section-title {
+    background: #eaf3ee;
+    color: #176b45;
+    font-weight: bold;
+    padding: 12px;
+    margin: 20px 0 0;
+    border: 1px solid #d5e5db;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 15px;
+}
+
+td {
+    padding: 12px;
+    border: 1px solid #ddd;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+td:first-child {
+    width: 38%;
+    background: #f7f8f9;
+    font-weight: bold;
+}
+
+.error {
+    color: #b42318;
+    background: #fff0ef;
+    border: 1px solid #f3c5c1;
+    border-radius: 5px;
+    padding: 15px;
+    text-align: center;
+}
+
+.footer {
+    text-align: center;
+    color: #777;
+    font-size: 12px;
+    padding: 15px;
+    border-top: 1px solid #eee;
+}
+
+@media(max-width: 550px) {
+    body { padding: 10px; }
+    .container { margin: 15px auto; }
+    .content { padding: 12px; }
+    td { padding: 9px; font-size: 13px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h2>Birth Information Verification</h2>
+        <p>Birth Registration Information Verification System</p>
+    </div>
+
+    <div class="content">
+
+        <div id="status" class="status">
+            <div class="loader"></div>
+            <p>তথ্য যাচাই করা হচ্ছে, অপেক্ষা করুন...</p>
+        </div>
+
+        <div id="result" hidden></div>
+
+    </div>
+
+    <div class="footer">
+        Birth Information Verification Portal
+    </div>
+
+</div>
+
+<script>
+"use strict";
+
+// API CONFIGURATION
+const API_URL =
+"https://birth-verify-api.tzs.workers.dev/birth";
+
+// FIELD LABELS
+const labels = {
+    brn: "Birth Registration Number",
+    birth_registration_number: "Birth Registration Number",
+    name: "Name",
+    name_bn: "Name (Bangla)",
+    name_en: "Name (English)",
+    applicant_name: "Name",
+    dob: "Date of Birth",
+    date_of_birth: "Date of Birth",
+    birth_date: "Date of Birth",
+    gender: "Gender",
+    sex: "Gender",
+    father: "Father's Name",
+    father_name: "Father's Name",
+    mother: "Mother's Name",
+    mother_name: "Mother's Name",
+    birth_place: "Place of Birth",
+    place_of_birth: "Place of Birth",
+    registration_date: "Registration Date",
+    registration_office: "Registration Office",
+    registration_office_name: "Registration Office",
+    office: "Registration Office",
+    address: "Address",
+    nationality: "Nationality",
+    country: "Country",
+    register_office_details: "Registration Office Details"
+};
+
+// Ignore API control fields
+const ignored = [
+    "success",
+    "status",
+    "message",
+    "error",
+    "code"
+];
+
+// Get URL parameters
+const params = new URLSearchParams(
+    window.location.search
+);
+
+const brn = params.get("brn");
+const dob = params.get("dob");
+
+const statusBox = document.getElementById("status");
+const resultBox = document.getElementById("result");
+
+// Safe text element
+function addText(parent, tag, value) {
+    const el = document.createElement(tag);
+    el.textContent = value;
+    parent.appendChild(el);
+    return el;
+}
+
+// Convert API data into table rows
+function renderRows(parent, obj, prefix = "") {
+
+    if (!obj || typeof obj !== "object") return;
+
+    for (const [key, value] of Object.entries(obj)) {
+
+        if (ignored.includes(key.toLowerCase())) continue;
+
+        if (value === null || value === undefined || value === "") {
+            continue;
+        }
+
+        const label =
+            labels[key.toLowerCase()] ||
+            key.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+
+        if (typeof value === "object") {
+
+            if (Array.isArray(value)) {
+                const section = document.createElement("div");
+                section.className = "section-title";
+                section.textContent = label;
+                parent.appendChild(section);
+
+                value.forEach((item, index) => {
+                    if (typeof item === "object" && item !== null) {
+                        renderRows(parent, item);
+                    } else {
+                        addRow(parent, `${label} ${index + 1}`, item);
+                    }
+                });
+            } else {
+                const section = document.createElement("div");
+                section.className = "section-title";
+                section.textContent = label;
+                parent.appendChild(section);
+
+                renderRows(parent, value);
+            }
+
+            continue;
+        }
+
+        addRow(parent, label, value);
+    }
+}
+
+// Add table row
+function addRow(parent, label, value) {
+
+    const table = document.createElement("table");
+    const tr = document.createElement("tr");
+
+    const td1 = document.createElement("td");
+    td1.textContent = label;
+
+    const td2 = document.createElement("td");
+    td2.textContent = String(value);
+
+    tr.appendChild(td1);
+    tr.appendChild(td2);
+    table.appendChild(tr);
+
+    parent.appendChild(table);
+}
+
+// Show error
+function showError(message) {
+
+    statusBox.hidden = true;
+    resultBox.hidden = false;
+    resultBox.replaceChildren();
+
+    const error = document.createElement("div");
+    error.className = "error";
+    error.textContent = message;
+
+    resultBox.appendChild(error);
+}
+
+// Start verification
+async function verifyBirth() {
+
+    if (!brn || !dob) {
+        showError(
+            "BRN অথবা Date of Birth পাওয়া যায়নি। সঠিক Verification Link ব্যবহার করুন।"
+        );
+        return;
+    }
+
+    if (!/^\d{1,20}$/.test(brn)) {
+        showError("Birth Registration Number সঠিক নয়।");
+        return;
+    }
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) {
+        showError("Date of Birth ফরম্যাট সঠিক নয়। YYYY-MM-DD ব্যবহার করুন।");
+        return;
+    }
+
+    try {
+
+        const api = new URL(API_URL);
+
+        api.searchParams.set("brn", brn);
+        api.searchParams.set("dob", dob);
+
+        const response = await fetch(api.toString(), {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            },
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+            throw new Error(
+                "Server Error: " + response.status
+            );
+        }
+
+        const json = await response.json();
+
+        if (
+            json.success === false ||
+            json.status === "error" ||
+            json.error
+        ) {
+            throw new Error(
+                json.message || json.error || "Verification failed."
+            );
+        }
+
+        // API response data
+        const data =
+            json.data ??
+            json.result ??
+            json;
+
+        if (
+            !data ||
+            typeof data !== "object" ||
+            Array.isArray(data) ||
+            Object.keys(data).length === 0
+        ) {
+            throw new Error("কোনো তথ্য পাওয়া যায়নি।");
+        }
+
+        statusBox.hidden = true;
+        resultBox.hidden = false;
+        resultBox.replaceChildren();
+
+        const title = document.createElement("div");
+        title.className = "section-title";
+        title.textContent = "Birth Registration Information";
+        resultBox.appendChild(title);
+
+        renderRows(resultBox, data);
+
+    } catch (error) {
+
+        showError(
+            error.message ||
+            "তথ্য যাচাই করা সম্ভব হয়নি। পরে আবার চেষ্টা করুন।"
+        );
+
+        console.error("Verification Error:", error);
+    }
+}
+
+// Automatically verify when link opens
+verifyBirth();
+
+</script>
+
+</body>
+</html>
